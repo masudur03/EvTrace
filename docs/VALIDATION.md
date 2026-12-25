@@ -4,13 +4,13 @@ Built and tested on Linux with .NET SDK 10.0.116, on a virtual machine with 2 CP
 
 | Test | Result |
 |---|---|
-| **Windows Server, on GitHub's computers:** the engine and window tests | All passed: 92 engine tests, 87 window tests. They run again with every change. |
+| **Windows Server, on GitHub's computers:** the engine and window tests | All passed: 92 engine tests, 89 window tests. They run again with every change. |
 | **Real logs of that Windows computer:** Application, Security, System and Windows PowerShell | 20,600 events in four `.evtx` files. The number of events and every record ID match Windows' own `wevtutil`, every record was parsed, and the files did not change. |
 | Engine tests (`tests/EvTrace.Tests`) | 92 passed |
 | Real events: 278 public EVTX samples (EVTX-ATTACK-SAMPLES), converted to XML by a separate parser | 37,364 events; one file was an identical copy; the other 37,357 were indexed with no parse errors |
 | Ten searches on those events, compared with a full scan | Identical results |
 | Correlation on every 40th real event | 1,776 identifiers followed, no errors |
-| Window tests (`tests/EvTrace.WindowsTests`) with the Windows .NET runtime under Wine | 87 passed |
+| Window tests (`tests/EvTrace.WindowsTests`) with the Windows .NET runtime under Wine | 89 passed |
 | Real 0.6 index with a bookmark, opened by 0.7 twice | Evidence, events and search intact. The bookmark became one finding with its note. |
 | 0.7 used by hand under Wine with the demo case | Menus, multi-select, findings, summary file, decoded command, chart drag, filters, field list, and Local time set to New York |
 | Hayabusa 4.5.2 alerts matched to events: attack samples, clean server and clean Windows 10 | 78,723 alerts, all matched. Each stored match was compared again with the file, record number and event ID: none wrong. |
@@ -33,7 +33,7 @@ Built and tested on Linux with .NET SDK 10.0.116, on a virtual machine with 2 CP
 | Process tree for all 565 events of one public Sysmon log | 552 had a tree, 7 had one with a warning that the start was not recorded, and 6 name no process. |
 | Speed on the clean server, 451,934 events | Trees: usually 0.02 s, 95% under 0.5 s, slowest 0.8 s. Trace story: usually 0.15 s, 95% under 0.5 s, slowest 1.5 s. |
 | Window sizes, under Wine | Main window and event window inside the screen at 1024 by 768, 1366 by 768 and 2560 by 1440 at 100%, and at 1366 by 768 and 1920 by 1080 at 150%. Not tested: two monitors, or changing the scaling while EvTrace runs. |
-| A freeze when searching by event ID, reported by a user of a test version | Not reproduced under Wine: 25 searches on 451,934 events, and 427 searches at 125% and 150% scaling with changing window heights. The longest search took 1.3 s, and the window kept responding. |
+| **Real Windows:** the freeze after a search, reported by a user of a build before the release | Found with a recording from that user's computer and repeated on GitHub's Windows computers, with a program that listens to the window as accessibility tools do. In the longest run, the old version froze in 25 of 48 searches, for up to 25.6 s. The new one was never held up for more than 0.2 s in 160 searches with the same program listening. |
 | **Real Windows:** one public `.evtx` file, `PanacheSysmon_vs_AtomicRedTeam01.evtx`, opened by a user in the last test version | All 565 events were read, and the SHA-256 is that of the original. 9 leads were found. The Hayabusa command, run in Windows PowerShell, added 202 matches, as expected. Trace, the process tree, findings and the report worked. |
 | Small ZIP: `EvTrace.exe` with the .NET 10 Desktop Runtime missing, under Wine | Microsoft's starter shows its own message, which was not tested. |
 | The Word report opened in LibreOffice | Headings, lists and tables in place. Not yet opened in Microsoft Word. |
@@ -52,10 +52,10 @@ The clean logs come from the public evtx-baseline project.
 ## Not tested
 
 - **Very large and damaged `.evtx` files.** The largest file read on Windows had 15,378 events. Larger tests used converted XML.
-- **Whether the reported freeze is gone.** The likely causes were removed, and the user who saw it reported that it works. It was never reproduced here.
+- **Which program on the user's computer listened to the window.** The recording shows that one did, not which one. Real screen readers were not tested. They now get each table row as one line, and not cell by cell.
 - **Antivirus.** Microsoft Defender quarantined `EvTrace.exe` of a test version as a Trojan on a user's computer. The same version later ran there, and on a virtual machine, without being stopped. The cause is not known. Each new version is a new, unsigned file, so this can happen again.
 - **The antivirus help page** was tested only by deleting the program. The Defender menu names may differ between Windows versions.
-- **Parts of Windows.** The windows were used on one computer and one virtual machine. Not checked: drag and drop from File Explorer, saved reports in Microsoft Word, screen readers.
+- **Parts of Windows.** The windows were used on one computer and one virtual machine. Not checked: drag and drop from File Explorer, saved reports in Microsoft Word.
 - **`EvTrace.exe` on many computers.** It starts on one user's computer. How SmartScreen treats it elsewhere is not known.
 - `Build.cmd` and `Test-Windows.cmd` as double-clicked files. The tests and the packaging script that they use have run on Windows.
 

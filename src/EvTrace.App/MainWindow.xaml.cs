@@ -164,18 +164,19 @@ public partial class MainWindow : Window
     }
 
     // ---- search ----
-    async void Search_Click(object s, RoutedEventArgs e) { Go("Explorer"); await Vm.SearchAsync(); }
+    async void Search_Click(object s, RoutedEventArgs e) { Go("Explorer"); await Vm.WhenIdleAsync(); await Vm.SearchAsync(); }
     void Case_KeyDown(object s, KeyEventArgs e) { if (e.Key == Key.Enter) { e.Handled = true; Vm.CaseName = CaseBox.Text; Keyboard.ClearFocus(); } }
     object? _picked;
     void Pick_Opened(object? s, EventArgs e) => _picked = ((ComboBox)s!).SelectedItem;
     /// <summary>Choosing a computer or a file in the list searches at once.</summary>
-    async void Pick_Closed(object? s, EventArgs e) { if (!Equals(_picked, ((ComboBox)s!).SelectedItem)) await Vm.SearchAsync(false); }
-    async void Clear_Click(object s, RoutedEventArgs e) { Vm.ResetFilters(); await Vm.SearchAsync(); }
-    async void Enter_KeyDown(object s, KeyEventArgs e) { if (e.Key != Key.Enter) return; e.Handled = true; var box = Keyboard.FocusedElement; Go("Explorer"); await Vm.SearchAsync(); (box == KeywordBox ? ExplorerBox : box)?.Focus(); }
+    async void Pick_Closed(object? s, EventArgs e) { if (!Equals(_picked, ((ComboBox)s!).SelectedItem)) { await Vm.WhenIdleAsync(); await Vm.SearchAsync(false); } }
+    async void Clear_Click(object s, RoutedEventArgs e) { await Vm.WhenIdleAsync(); Vm.ResetFilters(); await Vm.SearchAsync(); }
+    async void Enter_KeyDown(object s, KeyEventArgs e) { if (e.Key != Key.Enter) return; e.Handled = true; var box = Keyboard.FocusedElement; Go("Explorer"); await Vm.WhenIdleAsync(); await Vm.SearchAsync(); (box == KeywordBox ? ExplorerBox : box)?.Focus(); }
     async void Chip_Click(object s, RoutedEventArgs e) => await Vm.RemoveChipAsync((string)((FrameworkElement)s).Tag);
     void Preset_Changed(object s, SelectionChangedEventArgs e) { if (PresetBox.SelectedItem is Preset { Ids.Length: > 0 } p) { Vm.Ids = p.Ids; Vm.Provider = ""; PresetBox.SelectedIndex = 0; Vm.Say("ID set chosen. Other providers can use the same numbers, so check the Provider column. Press Search."); } }
 
     // ---- fields and columns ----
+    void Values_DoubleClick(object s, MouseButtonEventArgs e) => Values_Click(s, e);
     async void Values_Click(object s, RoutedEventArgs e) { if (e is MouseButtonEventArgs m && Clicked<FieldStat>(m) is null) return; if (FieldGrid.SelectedItem is FieldStat f) await Vm.ShowValuesAsync(f.Name); else Vm.Say("Select a field first."); }
     void UseField_Click(object s, RoutedEventArgs e) { if (FieldGrid.SelectedItem is not FieldStat f) { Vm.Say("Select a field first."); return; } Vm.Field = f.Name; if (Vm.Mode == 2) Vm.Mode = 0; SearchBox.Focus(); SearchBox.SelectAll(); }
     async void AddColumn_Click(object s, RoutedEventArgs e) { if (FieldGrid.SelectedItem is FieldStat f) await AddColumn(f.Name); else Vm.Say("Select a field first."); }

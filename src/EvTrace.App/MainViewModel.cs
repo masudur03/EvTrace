@@ -512,9 +512,18 @@ public sealed class MainViewModel(EventStore store, string? root = null) : Obser
     public string ChartEnd => Buckets.Count == 0 ? "" : TimeText.Display(Buckets[^1].EndTicks, "yyyy-MM-dd HH:mm:ss");
 
     // ---- status ----
-    bool _busy; public bool Busy { get => _busy; private set { Set(ref _busy, value); Raise(nameof(Idle)); Raise(nameof(EmptyText)); Raise(nameof(CanExport)); } }
+    bool _busy; public bool Busy { get => _busy; private set { Set(ref _busy, value); Raise(nameof(Idle)); Raise(nameof(EmptyText)); if (value) _ = SlowAsync(++_work); else { _work++; Ready = true; } } }
     public bool Idle => !Busy;
-    public bool CanExport => Idle && HasRows;
+    int _work; bool _ready = true;
+    /// <summary>
+    /// False while something takes longer than a moment. Buttons and boxes follow this and not Idle: a search takes a few milliseconds,
+    /// and turning everything off and on again each time makes other programs that listen to the window hold it up.
+    /// </summary>
+    public bool Ready { get => _ready; private set { if (_ready == value) return; Set(ref _ready, value); Raise(nameof(CanExport)); } }
+    async Task SlowAsync(int work) { await Task.Delay(400); if (work == _work && Busy) Ready = false; }
+    /// <summary>For a click or key that comes while a short piece of work is still running.</summary>
+    public async Task WhenIdleAsync() { while (Busy && Ready) await Task.Delay(15); }
+    public bool CanExport => Ready && HasRows;
     string _status = ""; /// <summary>Raised even when the text repeats, so that the same message can be shown again.</summary>
     public string Status { get => _status; private set { _status = value; Raise(); } }
     string _summary = ""; /// <summary>Shown only when the list does not hold every match, or the search failed.</summary>
@@ -616,6 +625,8 @@ public sealed class MainViewModel(EventStore store, string? root = null) : Obser
         if (Busy) return;
         EventQuery q;
         try { q = BuildQuery(); } catch (Exception ex) when (ex is FormatException or ArgumentException) { Status = "Search not started."; Alert(ex.Message); return; }
+        // The boxes stay usable during the search, so what was searched for is noted now.
+        var tags = Tags(); var entry = new HistoryEntry(DateTime.UtcNow, Keyword, Ids, Field, (MatchMode)Mode, TimeText.UtcText(q.StartTicks), TimeText.UtcText(q.EndTicks)); string file = File.Id == 0 ? "" : File.Name;
         await RunAsync("Searching...", async cancel =>
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -634,21 +645,17 @@ public sealed class MainViewModel(EventStore store, string? root = null) : Obser
                 }
                 catch { s.Dispose(); throw; }
             }, cancel);
-            Heartbeat.Step = "showing the results of a search"; _session = r.S; UpdateChips();
+            Heartbeat.Step = "showing the results of a search"; _session = r.S; if (!tags.SequenceEqual(Chips)) Refill(Chips, tags);
             foreach (var row in r.S.Rows) { row.Flag = r.Flags.TryGetValue(row.Key, out var st) ? st : null; }
             Rows = r.S.Rows; _allFields = r.Fields; FilterFields(); Types = r.Types; Buckets = r.Buckets; Values = []; ValueField = ""; ValueTitle = "Select a discovered field in Explorer, then click Values.";
             // Keep choices from earlier results so that a zero-hit search does not lose the chosen field or host.
             foreach (var f in r.Fields.Select(f => f.Name).Except(FieldNames, StringComparer.OrdinalIgnoreCase).ToList()) Insert(FieldNames, f, 1);
             foreach (var h in r.Hosts.Except(Computers, StringComparer.OrdinalIgnoreCase).ToList()) Insert(Computers, h, 1);
-            Metrics = Evidence.Count == 0 ? "" : $"{(Chips.Count == 0 && Keyword.Length == 0 ? Count(r.S.Total, "event") : Count(r.S.Total, "match", "matches"))}, {Count(r.Hosts.Count, "computer")}";
+            Metrics = Evidence.Count == 0 ? "" : $"{(Chips.Count == 0 && entry.Keyword.Length == 0 ? Count(r.S.Total, "event") : Count(r.S.Total, "match", "matches"))}, {Count(r.Hosts.Count, "computer")}";
             Matches = r.S.Total > Rows.Count ? $"{r.S.Total:N0} matches. The newest {Rows.Count:N0} are listed; counts, timeline and field values cover all of them." : "";
             Status = "";
-            Note($"Search keyword='{q.Keyword}' field='{q.Field}' mode={q.Mode} ids='{Ids}' host='{q.Computer}' file='{(File.Id == 0 ? "" : File.Name)}' provider='{q.Provider}' everything about='{q.Clue?.Label}' from='{From}' before='{Before}': {r.S.Total:N0} matches, {clock.ElapsedMilliseconds} ms");
-            if (remember)
-            {
-                var entry = new HistoryEntry(DateTime.UtcNow, Keyword, Ids, Field, (MatchMode)Mode, TimeText.UtcText(q.StartTicks), TimeText.UtcText(q.EndTicks));
-                _ = Remember(entry);
-            }
+            Note($"Search keyword='{q.Keyword}' field='{q.Field}' mode={q.Mode} ids='{entry.Ids}' host='{q.Computer}' file='{file}' provider='{q.Provider}' everything about='{q.Clue?.Label}' from='{entry.Start}' before='{entry.End}': {r.S.Total:N0} matches, {clock.ElapsedMilliseconds} ms");
+            if (remember) _ = Remember(entry);
         });
         Heartbeat.Step = "selecting the first event"; Selected = Rows.FirstOrDefault(); Heartbeat.Step = "";
         if (_session is null) { Rows = []; Fields = []; Types = []; Buckets = []; Values = []; Matches = "The last search did not finish. Search again to see results."; }
@@ -669,13 +676,13 @@ public sealed class MainViewModel(EventStore store, string? root = null) : Obser
     void FilterFields() => Fields = [.. _allFields.Where(f => f.Name.Contains(FieldFilter, StringComparison.OrdinalIgnoreCase))];
 
     /// <summary>The tags name the filters that made the list. They change once, with a search, so typing never moves the page.</summary>
-    void UpdateChips()
+    List<Chip> Tags()
     {
         var now = new List<Chip>();
         void Add(string key, string label, string v) { if (v.Length > 0) now.Add(new(key, $"{label}: {(v.Length > 38 ? v[..38] + "..." : v)}   \u00D7")); }
         Add("Keys", "Lead", _keys is null ? "" : _keysLabel); Add(nameof(Clue), "Everything about", Clue?.Label ?? ""); Add(nameof(Ids), "IDs", Ids); Add(nameof(Provider), "Provider", Provider); Add(nameof(Field), "Field", Field == AllFields ? "" : Field); Add(nameof(Mode), "Match", Mode == 0 ? "" : Modes[Mode]);
         Add(nameof(Computer), "Computer", Computer); Add(nameof(File), "File", File.Id == 0 ? "" : File.Name); Add(nameof(From), "From", From); Add(nameof(Before), "Before", Before); Add(nameof(LimitIndex), "List up to", LimitIndex == 1 ? "" : Limits[LimitIndex].ToString("N0"));
-        if (!now.SequenceEqual(Chips)) Refill(Chips, now);
+        return now;
     }
     public Task RemoveChipAsync(string key)
     {
