@@ -1,0 +1,18 @@
+# Prepares a release for a tag such as v1.0.1: open Actions, choose release, and run it on that tag.
+# It stays a draft until a person checks and publishes it.
+name: release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  draft:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - run: dotnet run --project tests/EvTrace.Tests -c Release
+      - run: dotnet run --project tests/EvTrace.WindowsTests -c Release
+      - run: ./tools/package.ps1
+      - run: gh release create "$env:GITHUB_REF_NAME" --draft --title "EvTrace $env:GITHUB_REF_NAME" --notes-file dist/notes.md (Get-ChildItem dist/*.zip*).FullName
+        env: { GH_TOKEN: "${{ github.token }}" }

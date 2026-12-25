@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EvTrace.Core/EvTrace.Core.csproj" />
+    <Project Path="src/EvTrace.Data/EvTrace.Data.csproj" />
+    <Project Path="src/EvTrace.Windows/EvTrace.Windows.csproj" />
+    <Project Path="src/EvTrace.App/EvTrace.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EvTrace.Tests/EvTrace.Tests.csproj" />
+    <Project Path="tests/EvTrace.WindowsTests/EvTrace.WindowsTests.csproj" />
+  </Folder>
+</Solution>

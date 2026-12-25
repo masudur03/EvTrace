@@ -1,0 +1,21 @@
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+  <System>
+    <Provider Name="Microsoft-Windows-Sysmon" />
+    <EventID>10</EventID>
+    <Version>3</Version>
+    <TimeCreated SystemTime="2026-12-23T09:15:48.1234567Z" />
+    <EventRecordID>42</EventRecordID>
+    <Channel>Microsoft-Windows-Sysmon/Operational</Channel>
+    <Computer>LAB01.example.test</Computer>
+  </System>
+  <EventData>
+    <Data Name="SourceImage">C:\Tools\Example.exe</Data>
+    <Data Name="TargetImage">C:\Windows\System32\lsass.exe</Data>
+    <Data Name="SourceProcessGuid">{11111111-2222-3333-4444-555555555555}</Data>
+    <Data Name="GrantedAccess">0x1010</Data>
+    <Data Name="Example">a*b</Data>
+    <Data Name="Example">second</Data>
+    <Data>unnamed</Data>
+  </EventData>
+  <UserData><Example xmlns="urn:test"><User>lab-user</User></Example></UserData>
+</Event>

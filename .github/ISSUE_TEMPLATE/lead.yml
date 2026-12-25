@@ -1,0 +1,16 @@
+name: Wrong or missing lead
+description: A lead that was wrong, or something EvTrace should have noticed
+body:
+  - type: markdown
+    attributes: { value: "**Please change names and addresses, and do not attach real logs.**" }
+  - type: textarea
+    id: lead
+    attributes: { label: Which lead, or what was missed }
+    validations: { required: true }
+  - type: textarea
+    id: events
+    attributes: { label: Events involved, description: Event IDs and the fields that matter }
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes: { label: Why it is wrong }

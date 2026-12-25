@@ -1,0 +1,3 @@
+# Keep every file exactly as it is. The tests compare line endings.
+* -text
+*.cs diff=csharp

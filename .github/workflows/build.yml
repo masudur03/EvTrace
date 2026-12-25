@@ -1,0 +1,23 @@
+name: build
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - name: Engine tests
+        run: dotnet run --project tests/EvTrace.Tests -c Release
+      - name: Copy real logs of this computer
+        run: |
+          New-Item -ItemType Directory logs | Out-Null
+          foreach ($l in 'System','Application','Security','Windows PowerShell') { wevtutil epl $l "logs\$($l -replace ' ','-').evtx"; if ($LASTEXITCODE) { throw "Could not export $l" } }
+      - name: Window tests, and real .evtx files compared with Windows
+        run: dotnet run --project tests/EvTrace.WindowsTests -c Release -- (Get-ChildItem logs\*.evtx).FullName
+      - name: Make the ZIP
+        run: ./tools/package.ps1
+      - uses: actions/upload-artifact@v4
+        with: { name: EvTrace, path: "dist/*.zip*" }

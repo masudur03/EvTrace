@@ -1,0 +1,16 @@
+name: Something went wrong
+description: A crash, a wrong result, or something slow or confusing
+body:
+  - type: markdown
+    attributes: { value: "**Please do not include logs, names or addresses from a real incident.**" }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "What did you do and what did you expect?" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: EvTrace version, description: Shown under Settings }
+    validations: { required: true }
+  - type: input
+    id: windows
+    attributes: { label: Windows version, placeholder: Windows 11 24H2 }
