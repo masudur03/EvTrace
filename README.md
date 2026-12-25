@@ -109,11 +109,11 @@ You do not have to be a programmer. Try EvTrace on logs from a test computer and
 
 ## Development and AI assistance
 
-EvTrace is a personal cybersecurity project developed with AI-assisted programming, using ChatGPT and Claude.
+EvTrace is a personal cybersecurity project developed with AI-assisted programming, using Claude.
 
 As a cybersecurity student focused on security operations and digital forensics, I defined the project requirements, designed the investigative workflow, guided feature development, and performed hands-on testing and validation.
 
-AI tools wrote most of the code and documentation, and helped with debugging and interface design. AI-written code can contain mistakes, so [what was tested](docs/VALIDATION.md), and what was not, is listed openly. Reviews and corrections are welcome.
+Claude wrote most of the code and documentation, and helped with debugging and interface design. AI-written code can contain mistakes, so [what was tested](docs/VALIDATION.md), and what was not, is listed openly. Reviews and corrections are welcome.
 
 The project is an ongoing learning experience focused on applying DFIR knowledge to practical security tooling.
 
